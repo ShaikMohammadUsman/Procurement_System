@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-bg: #0B0E14;
+  --color-brand-sidebar: #10141D;
+  --color-brand-card: #181D29;
+  --color-brand-border: #232A39;
+  --color-brand-accent: #FBB03B;
+  --color-brand-text-primary: #FFFFFF;
+  --color-brand-text-secondary: #A0AEC0;
+
+  --radius-lg: 0.5rem;
+  --radius-md: calc(0.5rem - 2px);
+  --radius-sm: calc(0.5rem - 4px);
+}
+
+@layer base {
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+  * {
+    border-color: var(--color-brand-border);
+  }
+  
+  body {
+    background-color: var(--color-brand-bg);
+    color: var(--color-brand-text-primary);
+    font-family: var(--font-sans);
+  }
+}
+
+/* Custom premium styles */
+.glass {
+  background: rgba(24, 29, 41, 0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glow-primary {
+  box-shadow: 0 0 20px rgba(251, 176, 59, 0.2);
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #FFF 0%, #FBB03B 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}

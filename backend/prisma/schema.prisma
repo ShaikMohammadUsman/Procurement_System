@@ -1,0 +1,85 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String     @id @default(uuid())
+  name        String
+  email       String     @unique
+  password    String
+  role        String     @default("EMPLOYEE")
+  department  String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  requests    Request[]
+  approvals   Approval[]
+}
+
+model Vendor {
+  id            String     @id @default(uuid())
+  name          String
+  contact       String
+  email         String
+  category      String
+  paymentTerms  String
+  status        String @default("ACTIVE")
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  requests      Request[]
+  purchaseOrders PurchaseOrder[]
+}
+
+model Request {
+  id            String     @id @default(uuid())
+  title         String
+  description   String
+  amount        Float
+  department    String
+  urgency       String    @default("MEDIUM")
+  status        String @default("DRAFT")
+  createdById   String
+  createdBy     User       @relation(fields: [createdById], references: [id])
+  vendorId      String?
+  vendor        Vendor?    @relation(fields: [vendorId], references: [id])
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  approvals     Approval[]
+  purchaseOrder PurchaseOrder?
+}
+
+model Approval {
+  id            String     @id @default(uuid())
+  requestId     String
+  request       Request    @relation(fields: [requestId], references: [id])
+  approverId    String
+  approver      User       @relation(fields: [approverId], references: [id])
+  status        String @default("PENDING")
+  comment       String?
+  date          DateTime   @default(now())
+}
+
+model PurchaseOrder {
+  id          String   @id @default(uuid())
+  requestId   String   @unique
+  request     Request  @relation(fields: [requestId], references: [id])
+  poNumber    String   @unique
+  vendorId    String
+  vendor      Vendor   @relation(fields: [vendorId], references: [id])
+  amount      Float
+  date        DateTime @default(now())
+}
+
+// Enums removed for SQLite compatibility. 
+// Standardized values: Role (ADMIN, MANAGER, FINANCE, EMPLOYEE), 
+// VendorStatus (ACTIVE, INACTIVE), 
+// Urgency (LOW, MEDIUM, HIGH), 
+// RequestStatus (DRAFT, SUBMITTED, APPROVED, REJECTED, PO_CREATED),
+// ApprovalStatus (PENDING, APPROVED, REJECTED)
