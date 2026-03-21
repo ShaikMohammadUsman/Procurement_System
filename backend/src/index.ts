@@ -62,8 +62,11 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
   res.status(500).json({ message: 'Internal Sovereign Engine Protocol Error' });
 });
 
-app.listen(PORT, () => {
-  logger.info(`[SOVEREIGN CORE] Core active on port ${PORT} - Protocol: ENCRYPTED`);
-});
+if (process.env.NODE_ENV !== 'production') {
+  app.listen(PORT, () => {
+    logger.info(`[SOVEREIGN CORE] Core active on port ${PORT} - Protocol: ENCRYPTED`);
+  });
+}
 
-export { app, prisma };
+export { prisma };
+export default app;
