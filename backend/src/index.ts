@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from './prisma';
 import { login, register } from './controllers/authController';
 import { createRequest, getRequests, getRequestDetails, updateRequestStatus, updateRequest, deleteRequest } from './controllers/requestController';
 import { generatePO, getPOs, getPODetails } from './controllers/poController';
@@ -14,7 +14,7 @@ import logger from './utils/logger';
 dotenv.config();
 
 const app = express();
-const prisma = new PrismaClient();
+
 const PORT = process.env.PORT || 5000;
 
 app.use(cors());
