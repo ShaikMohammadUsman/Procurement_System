@@ -43,11 +43,11 @@ const AIInsights: React.FC = () => {
     fetchInsights();
   }, []);
 
-  const handleSend = async () => {
-    if (!query.trim()) return;
-    const userMsg = { role: 'user', content: query };
+  const handleSend = async (overrideQuery?: string) => {
+    const currentQuery = overrideQuery || query;
+    if (!currentQuery.trim()) return;
+    const userMsg = { role: 'user', content: currentQuery };
     setChatHistory([...chatHistory, userMsg]);
-    const currentQuery = query;
     setQuery('');
 
     try {
@@ -146,7 +146,7 @@ const AIInsights: React.FC = () => {
                   className="w-full bg-white/3 border border-brand-border rounded-2xl pl-8 pr-16 py-6 text-xs text-white placeholder-brand-text-secondary/40 focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent/50 transition-all uppercase tracking-widest font-bold"
                  />
                  <button 
-                  onClick={handleSend}
+                  onClick={() => handleSend()}
                   className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-brand-accent rounded-xl flex items-center justify-center text-black hover:scale-105 transition-all shadow-lg"
                  >
                    <Send className="w-5 h-5" />
@@ -172,7 +172,7 @@ const AIInsights: React.FC = () => {
             ].map((q, i) => (
               <button 
                 key={i}
-                onClick={() => setQuery(q)}
+                onClick={() => handleSend(q)}
                 className="w-full p-5 glass border border-brand-border rounded-2xl text-left text-[10px] font-bold text-brand-text-secondary hover:text-brand-accent hover:border-brand-accent/50 transition-all flex items-center justify-between group"
               >
                 {q}

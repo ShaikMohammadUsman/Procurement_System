@@ -6,12 +6,12 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id          String     @id @default(uuid())
+  id          String     @id @default(auto()) @map("_id") @db.ObjectId
   name        String
   email       String     @unique
   password    String
@@ -24,7 +24,7 @@ model User {
 }
 
 model Vendor {
-  id            String     @id @default(uuid())
+  id            String     @id @default(auto()) @map("_id") @db.ObjectId
   name          String
   contact       String
   email         String
@@ -38,16 +38,16 @@ model Vendor {
 }
 
 model Request {
-  id            String     @id @default(uuid())
+  id            String     @id @default(auto()) @map("_id") @db.ObjectId
   title         String
   description   String
   amount        Float
   department    String
   urgency       String    @default("MEDIUM")
   status        String @default("DRAFT")
-  createdById   String
+  createdById   String     @db.ObjectId
   createdBy     User       @relation(fields: [createdById], references: [id])
-  vendorId      String?
+  vendorId      String?    @db.ObjectId
   vendor        Vendor?    @relation(fields: [vendorId], references: [id])
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
@@ -56,10 +56,10 @@ model Request {
 }
 
 model Approval {
-  id            String     @id @default(uuid())
-  requestId     String
+  id            String     @id @default(auto()) @map("_id") @db.ObjectId
+  requestId     String     @db.ObjectId
   request       Request    @relation(fields: [requestId], references: [id])
-  approverId    String
+  approverId    String     @db.ObjectId
   approver      User       @relation(fields: [approverId], references: [id])
   status        String @default("PENDING")
   comment       String?
@@ -67,17 +67,16 @@ model Approval {
 }
 
 model PurchaseOrder {
-  id          String   @id @default(uuid())
-  requestId   String   @unique
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  requestId   String   @unique @db.ObjectId
   request     Request  @relation(fields: [requestId], references: [id])
   poNumber    String   @unique
-  vendorId    String
+  vendorId    String   @db.ObjectId
   vendor      Vendor   @relation(fields: [vendorId], references: [id])
   amount      Float
   date        DateTime @default(now())
 }
 
-// Enums removed for SQLite compatibility. 
 // Standardized values: Role (ADMIN, MANAGER, FINANCE, EMPLOYEE), 
 // VendorStatus (ACTIVE, INACTIVE), 
 // Urgency (LOW, MEDIUM, HIGH), 

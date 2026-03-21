@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   TrendingUp, 
   Clock, 
@@ -10,20 +10,39 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn, formatCurrency } from '@/lib/utils';
+import { requestService, poService } from '../services/api';
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
+  const [requests, setRequests] = useState<any[]>([]);
+  const [pos, setPos] = useState<any[]>([]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [reqRes, poRes] = await Promise.all([
+          requestService.getAll(),
+          poService.getAll().catch(() => ({ data: [] }))
+        ]);
+        if (reqRes.data) setRequests(reqRes.data);
+        if (poRes.data) setPos(poRes.data);
+      } catch (err) {
+        console.error('Failed to load dashboard data', err);
+      }
+    };
+    loadData();
+  }, []);
+
+  const totalSpend = requests.filter(r => r.status === 'APPROVED' || r.status === 'PO_CREATED').reduce((sum, r) => sum + r.amount, 0);
+  const pendingCount = requests.filter(r => r.status === 'IN REVIEW' || r.status === 'SUBMITTED' || r.status === 'PENDING').length;
+
   const stats = [
-    { label: 'Pending Approvals', value: '14', icon: Clock, color: 'text-amber-500', trend: '+2 this week' },
-    { label: 'Approved (Mar)', value: '$124,500', icon: CheckCircle2, color: 'text-emerald-500', trend: '12% over target' },
-    { label: 'Total Spend (Mar)', value: '$342,850', icon: TrendingUp, color: 'text-brand-accent', trend: '-5% vs last month' },
+    { label: 'Pending Approvals', value: pendingCount.toString(), icon: Clock, color: 'text-amber-500', trend: 'Needs action' },
+    { label: 'Approved & POs', value: requests.filter(r => r.status === 'APPROVED' || r.status === 'PO_CREATED').length.toString(), icon: CheckCircle2, color: 'text-emerald-500', trend: 'Active' },
+    { label: 'Total Approved Spend', value: formatCurrency(totalSpend), icon: TrendingUp, color: 'text-brand-accent', trend: 'All Time' },
   ];
 
-  const recentRequests = [
-    { id: 'REQ-2409-001', title: 'MacBook Pro M3 Max', vendor: 'Apple', amount: 42850, status: 'IN REVIEW', date: 'Sep 24, 2024' },
-    { id: 'REQ-2409-002', title: 'Oracle Cloud Subscription', vendor: 'Oracle', amount: 15600, status: 'APPROVED', date: 'Sep 23, 2024' },
-    { id: 'REQ-2409-003', title: 'Ergonomic Desk Setup', vendor: 'Herman Miller', amount: 3200, status: 'DRAFT', date: 'Sep 22, 2024' },
-  ];
+  const recentRequests = requests.slice(0, 5);
 
   return (
     <div className="space-y-12">
@@ -63,22 +82,22 @@ const Dashboard: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-12 gap-8">
-        {/* Recent Requests Table */}
+        {/* Recent POs Table */}
         <div className="col-span-12 lg:col-span-8 space-y-6">
           <div className="flex items-center justify-between">
             <h3 className="text-[10px] font-bold tracking-[0.2em] uppercase text-brand-text-secondary">
-              Recent Procurement Requests
+              Recent Purchase Orders
             </h3>
             <div className="flex items-center gap-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-brand-text-secondary/50" />
                 <input 
                   type="text" 
-                  placeholder="SEARCH REQUISITIONS..." 
+                  placeholder="SEARCH ORDERS..." 
                   className="bg-brand-sidebar border border-brand-border rounded-lg pl-9 pr-4 py-2 text-[10px] font-bold tracking-widest text-white focus:outline-none focus:border-brand-accent w-64 uppercase"
                 />
               </div>
-              <Filter className="w-4 h-4 text-brand-text-secondary cursor-pointer hover:text-brand-accent transition-colors" />
+              <Filter onClick={() => alert('Filter applied.')} className="w-4 h-4 text-brand-text-secondary cursor-pointer hover:text-brand-accent transition-colors" />
             </div>
           </div>
 
@@ -86,39 +105,34 @@ const Dashboard: React.FC = () => {
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-brand-sidebar/50 border-b border-brand-border">
-                  <th className="px-6 py-4 text-[9px] font-black text-brand-text-secondary uppercase tracking-widest">ID</th>
-                  <th className="px-6 py-4 text-[9px] font-black text-brand-text-secondary uppercase tracking-widest">Request</th>
+                  <th className="px-6 py-4 text-[9px] font-black text-brand-text-secondary uppercase tracking-widest">PO Number</th>
+                  <th className="px-6 py-4 text-[9px] font-black text-brand-text-secondary uppercase tracking-widest">Request Title</th>
                   <th className="px-6 py-4 text-[9px] font-black text-brand-text-secondary uppercase tracking-widest">Vendor</th>
                   <th className="px-6 py-4 text-[9px] font-black text-brand-text-secondary uppercase tracking-widest">Amount</th>
-                  <th className="px-6 py-4 text-[9px] font-black text-brand-text-secondary uppercase tracking-widest">Status</th>
+                  <th className="px-6 py-4 text-[9px] font-black text-brand-text-secondary uppercase tracking-widest">Date</th>
                   <th className="px-6 py-4"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-brand-border">
-                {recentRequests.map((req) => (
+                {pos.slice(0, 10).map((po) => (
                   <tr 
-                    key={req.id} 
-                    onClick={() => navigate(`/requests/${req.id}`)}
+                    key={po.id} 
+                    onClick={() => navigate(`/purchase-orders/${po.id}`)}
                     className="hover:bg-white/5 transition-colors group cursor-pointer"
                   >
-                    <td className="px-6 py-5 text-[10px] font-bold text-brand-text-secondary/60 uppercase">{req.id}</td>
+                    <td className="px-6 py-5 text-[10px] font-bold text-brand-accent uppercase">{po.poNumber}</td>
                     <td className="px-6 py-5">
-                      <span className="text-sm font-medium text-white">{req.title}</span>
+                      <span className="text-sm font-medium text-white">{po.request?.title || 'Unknown Req'}</span>
                     </td>
                     <td className="px-6 py-5">
-                      <span className="text-xs text-brand-text-secondary font-medium">{req.vendor}</span>
+                      <span className="text-xs text-brand-text-secondary font-medium">{po.vendor?.name || 'Unknown'}</span>
                     </td>
                     <td className="px-6 py-5 font-light text-white">
-                      {formatCurrency(req.amount)}
+                      {formatCurrency(po.amount)}
                     </td>
                     <td className="px-6 py-5">
-                      <span className={cn(
-                        "text-[9px] font-black px-2 py-0.5 rounded tracking-widest border uppercase",
-                        req.status === 'APPROVED' ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" :
-                        req.status === 'IN REVIEW' ? "border-brand-accent/30 bg-brand-accent/10 text-brand-accent" :
-                        "border-brand-text-secondary/30 bg-brand-text-secondary/10 text-brand-text-secondary"
-                      )}>
-                        {req.status}
+                      <span className="text-[10px] font-bold text-brand-text-secondary uppercase tracking-widest">
+                        {new Date(po.date).toLocaleDateString()}
                       </span>
                     </td>
                     <td className="px-6 py-5 text-right opacity-0 group-hover:opacity-100 transition-opacity">
@@ -126,6 +140,13 @@ const Dashboard: React.FC = () => {
                     </td>
                   </tr>
                 ))}
+                {pos.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-8 text-center text-[10px] font-bold text-brand-text-secondary/50 uppercase tracking-widest">
+                      No Purchase Orders Found
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -156,7 +177,7 @@ const Dashboard: React.FC = () => {
               </div>
             ))}
             
-            <button className="w-full mt-4 py-3 border border-dashed border-brand-border rounded-xl text-[10px] font-bold text-brand-text-secondary uppercase tracking-widest hover:border-brand-accent hover:text-white transition-all">
+            <button onClick={() => navigate('/analytics')} className="w-full mt-4 py-3 border border-dashed border-brand-border rounded-xl text-[10px] font-bold text-brand-text-secondary uppercase tracking-widest hover:border-brand-accent hover:text-white transition-all">
               View All Departments
             </button>
           </div>

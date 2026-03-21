@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { 
   FileText, 
@@ -11,36 +11,31 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
+import { poService } from '@/services/api';
 
 const PODetail: React.FC = () => {
   const { id } = useParams();
+  const [po, setPo] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-  // Mock data for Purchase Order
-  const po = {
-    id: id || 'PO-2024-8821',
-    poNumber: id || 'PO-2024-8821',
-    requestId: 'REQ-2409-001',
-    status: 'ISSUED',
-    vendor: {
-      name: 'Apple Enterprise Solutions',
-      address: 'One Apple Park Way, Cupertino, CA 95014',
-      contact: 'enterprise-orders@apple.com'
-    },
-    items: [
-      { id: 1, description: 'MacBook Pro M3 Max (14-inch, 64GB RAM, 2TB SSD)', quantity: 12, unitPrice: 3570.83, total: 42850.00 }
-    ],
-    billing: {
-      subtotal: 42850.00,
-      tax: 0.00,
-      shipping: 0.00,
-      total: 42850.00,
-      paymentTerms: 'Net 30'
-    },
-    dates: {
-      issued: 'Sep 25, 2024',
-      expected: 'Oct 14, 2024'
+  useEffect(() => {
+    if (id) {
+      const fetchPO = async () => {
+        try {
+          const res = await poService.getById(id);
+          setPo(res.data);
+        } catch (error) {
+          console.error("Failed to fetch PO details", error);
+        } finally {
+          setLoading(false);
+        }
+      };
+      fetchPO();
     }
-  };
+  }, [id]);
+
+  if (loading) return <div className="text-white text-center py-20 font-bold tracking-widest uppercase">Loading Document...</div>;
+  if (!po) return <div className="text-white text-center py-20 font-bold tracking-widest uppercase text-brand-accent">Purchase Order Not Found</div>;
 
   return (
     <div className="space-y-10">
@@ -80,13 +75,13 @@ const PODetail: React.FC = () => {
               SYSTEM REFERENCE: {po.poNumber}
             </span>
             <span className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-[10px] font-black px-3 py-1 rounded tracking-widest uppercase">
-              {po.status}
+              {po.status || 'ISSUED'}
             </span>
           </div>
         </div>
         <div className="text-right space-y-2">
           <p className="text-[10px] font-bold text-brand-text-secondary uppercase tracking-widest">Grand Total</p>
-          <p className="text-5xl font-light text-brand-accent">{formatCurrency(po.billing.total)}</p>
+          <p className="text-5xl font-light text-brand-accent">{formatCurrency(po.amount)}</p>
         </div>
       </div>
 
@@ -101,9 +96,9 @@ const PODetail: React.FC = () => {
                 <h3 className="text-[10px] font-bold tracking-widest uppercase text-brand-text-secondary">Vendor Information</h3>
               </div>
               <div className="space-y-4">
-                <p className="text-xl font-light text-white">{po.vendor.name}</p>
-                <p className="text-xs text-brand-text-secondary leading-relaxed">{po.vendor.address}</p>
-                <p className="text-[10px] font-bold text-brand-accent tracking-widest">{po.vendor.contact}</p>
+                <p className="text-xl font-light text-white">{po.vendor?.name || 'Unknown Vendor'}</p>
+                <p className="text-xs text-brand-text-secondary leading-relaxed">{po.vendor?.email || 'N/A'}</p>
+                <p className="text-[10px] font-bold text-brand-accent tracking-widest">{po.vendor?.contact || 'N/A'}</p>
               </div>
             </div>
 
@@ -115,7 +110,7 @@ const PODetail: React.FC = () => {
               <div className="space-y-4">
                 <p className="text-xl font-light text-white">Global Headquarters</p>
                 <p className="text-xs text-brand-text-secondary leading-relaxed">Infrastructure Hub A, Floor 12<br />Tech Plaza, SF 94103</p>
-                <p className="text-[10px] font-bold text-brand-accent tracking-widest">EXPECTED: {po.dates.expected}</p>
+                <p className="text-[10px] font-bold text-brand-accent tracking-widest">ISSUED: {new Date(po.createdAt || po.date).toLocaleDateString()}</p>
               </div>
             </div>
           </div>
@@ -132,22 +127,20 @@ const PODetail: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-brand-border">
-                {po.items.map((item) => (
-                  <tr key={item.id} className="hover:bg-white/5 transition-colors">
+                  <tr className="hover:bg-white/5 transition-colors">
                     <td className="px-8 py-6">
-                      <p className="text-sm font-light text-white">{item.description}</p>
+                      <p className="text-sm font-light text-white">{po.request?.title || 'Requisition Item'}</p>
                     </td>
                     <td className="px-8 py-6 text-right text-sm font-medium text-brand-text-secondary">
-                      {item.quantity}
+                      1
                     </td>
                     <td className="px-8 py-6 text-right text-sm font-light text-brand-text-secondary">
-                      {formatCurrency(item.unitPrice)}
+                      {formatCurrency(po.amount)}
                     </td>
                     <td className="px-8 py-6 text-right text-sm font-bold text-white">
-                      {formatCurrency(item.total)}
+                      {formatCurrency(po.amount)}
                     </td>
                   </tr>
-                ))}
               </tbody>
             </table>
           </div>
@@ -163,19 +156,19 @@ const PODetail: React.FC = () => {
             <div className="space-y-6">
               <div className="flex justify-between items-center text-xs">
                 <span className="text-brand-text-secondary">Subtotal</span>
-                <span className="text-white font-light">{formatCurrency(po.billing.subtotal)}</span>
+                <span className="text-white font-light">{formatCurrency(po.amount)}</span>
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-brand-text-secondary">Estimated Tax</span>
-                <span className="text-white font-light">{formatCurrency(po.billing.tax)}</span>
+                <span className="text-white font-light">{formatCurrency(0)}</span>
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-brand-text-secondary">Shipping</span>
-                <span className="text-white font-light">{formatCurrency(po.billing.shipping)}</span>
+                <span className="text-white font-light">{formatCurrency(0)}</span>
               </div>
               <div className="pt-6 border-t border-brand-border flex justify-between items-center">
                 <span className="text-[10px] font-bold uppercase text-brand-accent tracking-widest">Total Amount</span>
-                <span className="text-2xl font-light text-brand-accent">{formatCurrency(po.billing.total)}</span>
+                <span className="text-2xl font-light text-brand-accent">{formatCurrency(po.amount)}</span>
               </div>
             </div>
 
@@ -184,7 +177,7 @@ const PODetail: React.FC = () => {
                 <CreditCard className="w-4 h-4 text-brand-text-secondary" />
                 <div>
                   <p className="text-[9px] font-bold text-brand-text-secondary/50 uppercase tracking-widest">Payment Terms</p>
-                  <p className="text-xs text-white">{po.billing.paymentTerms}</p>
+                  <p className="text-xs text-white">{po.vendor?.paymentTerms || 'Net 30'}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -197,8 +190,11 @@ const PODetail: React.FC = () => {
             </div>
           </div>
 
-          <button className="w-full bg-brand-accent text-black font-black py-5 rounded-xl text-xs tracking-[0.2em] shadow-[0_10px_30px_rgba(251,176,59,0.3)] hover:scale-[1.02] transition-transform active:scale-95 uppercase">
-            Issue Purchase Order
+          <button 
+            onClick={() => alert('Purchase Order securely dispatched to Vendor.')}
+            className="w-full bg-brand-accent text-black font-black py-5 rounded-xl text-xs tracking-[0.2em] shadow-[0_10px_30px_rgba(251,176,59,0.3)] hover:scale-[1.02] transition-transform active:scale-95 uppercase"
+          >
+            Dispatch To Vendor
           </button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   FileText, 
   Plus, 
@@ -24,19 +24,14 @@ import { requestService } from '@/services/api';
 
 const RequestList: React.FC = () => {
   const navigate = useNavigate();
-  const [requests, setRequests] = React.useState<any[]>([
-    { id: 'REQ-2409-001', title: 'MacBook Pro M3 Max', vendor: 'Apple', amount: 42850, department: 'Executive', status: 'IN REVIEW', date: 'Sep 24, 2024' },
-    { id: 'REQ-2409-002', title: 'Oracle Cloud Subscription', vendor: 'Oracle', amount: 15600, department: 'Operations', status: 'APPROVED', date: 'Sep 23, 2024' },
-    { id: 'REQ-2409-003', title: 'Ergonomic Desk Setup', vendor: 'Herman Miller', amount: 3200, department: 'HR', status: 'DRAFT', date: 'Sep 22, 2024' },
-    { id: 'REQ-2409-004', title: 'AWS GovCloud Migration', vendor: 'AWS', amount: 84000, department: 'Engineering', status: 'SUBMITTED', date: 'Sep 20, 2024' },
-  ]);
-  const [loading, setLoading] = React.useState(false);
+  const [requests, setRequests] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const fetchRequests = async () => {
       try {
         const response = await requestService.getAll();
-        if (response.data && response.data.length > 0) {
+        if (response.data) {
           setRequests(response.data);
         }
       } catch (error) {
@@ -50,8 +45,12 @@ const RequestList: React.FC = () => {
 
   const getStatusStyle = (status: string) => {
     switch (status) {
-      case 'APPROVED': return "border-emerald-500/30 bg-emerald-500/10 text-emerald-400";
-      case 'IN REVIEW': return "border-brand-accent/30 bg-brand-accent/10 text-brand-accent";
+      case 'APPROVED': 
+      case 'PO_CREATED':
+        return "border-emerald-500/30 bg-emerald-500/10 text-emerald-400";
+      case 'IN REVIEW': 
+      case 'PENDING':
+        return "border-brand-accent/30 bg-brand-accent/10 text-brand-accent";
       case 'REJECTED': return "border-rose-500/30 bg-rose-500/10 text-rose-400";
       case 'DRAFT': return "border-brand-text-secondary/30 bg-brand-text-secondary/10 text-brand-text-secondary";
       case 'SUBMITTED': return "border-sky-500/40 bg-sky-500/10 text-sky-300";
@@ -131,14 +130,14 @@ const RequestList: React.FC = () => {
                   className="hover:bg-white/5 transition-all group cursor-pointer"
                 >
                   <td className="px-10 py-8">
-                    <p className="text-[10px] text-brand-accent/50 font-black tracking-widest uppercase">{req.id}</p>
-                    <p className="text-[9px] text-brand-text-secondary/40 font-bold uppercase mt-1 tracking-widest">{req.date}</p>
+                    <p className="text-[10px] text-brand-accent/50 font-black tracking-widest uppercase">{req.id.substring(req.id.length - 6)}</p>
+                    <p className="text-[9px] text-brand-text-secondary/40 font-bold uppercase mt-1 tracking-widest">{new Date(req.createdAt).toLocaleDateString()}</p>
                   </td>
                   <td className="px-10 py-8">
                     <span className="text-base font-medium text-white tracking-wide group-hover:text-brand-accent transition-colors">{req.title}</span>
                   </td>
                   <td className="px-10 py-8">
-                    <span className="text-xs text-brand-text-secondary font-medium uppercase tracking-widest">{req.vendor}</span>
+                    <span className="text-xs text-brand-text-secondary font-medium uppercase tracking-widest">{req.vendor?.name || 'N/A'}</span>
                   </td>
                   <td className="px-10 py-8">
                     <span className="text-[10px] font-bold text-brand-text-secondary uppercase tracking-widest border border-brand-border px-3 py-1 rounded bg-white/3">
@@ -178,16 +177,16 @@ const RequestList: React.FC = () => {
             SYSTEM RECORD SYNCED · 2024.09.24.14:02.UTC
           </p>
           <div className="flex gap-4">
-             <button className="px-6 py-3 text-[10px] font-black text-brand-text-secondary/50 uppercase tracking-widest border border-brand-border rounded-xl hover:text-white hover:border-brand-text-secondary transition-all">Previous Phase</button>
+             <button onClick={() => alert('Loading previous phase...')} className="px-6 py-3 text-[10px] font-black text-brand-text-secondary/50 uppercase tracking-widest border border-brand-border rounded-xl hover:text-white hover:border-brand-text-secondary transition-all">Previous Phase</button>
              <div className="flex gap-2">
                {[1, 2, 3].map(page => (
-                 <button key={page} className={cn(
+                 <button key={page} onClick={() => alert(`Loading page ${page}...`)} className={cn(
                    "w-10 h-10 rounded-lg text-[10px] font-black border transition-all",
                    page === 1 ? "bg-brand-accent text-black border-brand-accent" : "border-brand-border text-brand-text-secondary/50 hover:border-brand-text-secondary hover:text-white"
                  )}>{page}</button>
                ))}
              </div>
-             <button className="px-6 py-3 text-[10px] font-black text-brand-accent uppercase tracking-widest border border-brand-accent rounded-xl hover:bg-brand-accent hover:text-black transition-all">Next Phase</button>
+             <button onClick={() => alert('Loading next phase...')} className="px-6 py-3 text-[10px] font-black text-brand-accent uppercase tracking-widest border border-brand-accent rounded-xl hover:bg-brand-accent hover:text-black transition-all">Next Phase</button>
           </div>
         </div>
       </div>

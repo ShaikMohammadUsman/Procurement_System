@@ -13,14 +13,15 @@ import AIInsights from './pages/AIInsights';
 import Analytics from './pages/Analytics';
 import GlobalSourcing from './pages/GlobalSourcing';
 import MainLayout from './components/Layout/MainLayout';
+import { useAuth } from './context/AuthContext';
 
 function App() {
-  const isAuthenticated = true; // Use real auth logic later
+  const { isAuthenticated } = useAuth();
 
   return (
     <Router>
       <Routes>
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={isAuthenticated ? <Navigate to="/" /> : <Login />} />
         <Route
           path="/*"
           element={
@@ -30,6 +31,7 @@ function App() {
                   <Route path="/" element={<Dashboard />} />
                   <Route path="/requests" element={<RequestList />} />
                   <Route path="/requests/new" element={<CreateRequest />} />
+                  <Route path="/requests/:id/edit" element={<CreateRequest />} />
                   <Route path="/requests/:id" element={<RequestDetail />} />
                   <Route path="/vendors" element={<VendorList />} />
                   <Route path="/vendors/:id" element={<VendorDetail />} />

@@ -74,11 +74,11 @@ const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           </button>
 
           <div className="pt-4 border-t border-brand-border space-y-1">
-            <button className="flex items-center gap-3 px-4 py-3 w-full text-brand-text-secondary hover:text-white transition-colors text-xs uppercase tracking-wider">
+            <button onClick={() => alert('Support Portal is not currently available in this environment.')} className="flex items-center gap-3 px-4 py-3 w-full text-brand-text-secondary hover:text-white transition-colors text-xs uppercase tracking-wider">
               <HelpCircle className="w-4 h-4" />
               <span>Support</span>
             </button>
-            <button className="flex items-center gap-3 px-4 py-3 w-full text-brand-text-secondary hover:text-white transition-colors text-xs uppercase tracking-wider">
+            <button onClick={() => window.location.href='/login'} className="flex items-center gap-3 px-4 py-3 w-full text-brand-text-secondary hover:text-white transition-colors text-xs uppercase tracking-wider">
               <LogOut className="w-4 h-4" />
               <span>Sign Out</span>
             </button>
@@ -113,8 +113,8 @@ const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-4 text-brand-text-secondary">
               <Bell className="w-5 h-5 hover:text-white cursor-pointer" onClick={() => alert('Alert: You have 3 new requisition updates.')} />
-              <History className="w-5 h-5 hover:text-white cursor-pointer" />
-              <HelpCircle className="w-5 h-5 hover:text-white cursor-pointer" />
+              <History className="w-5 h-5 hover:text-white cursor-pointer" onClick={() => alert('Loading Request History...')} />
+              <HelpCircle className="w-5 h-5 hover:text-white cursor-pointer" onClick={() => alert('Opening Help Center...')} />
             </div>
 
             <button
@@ -124,7 +124,7 @@ const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
               New Requisition
             </button>
 
-            <div className="w-10 h-10 rounded-full border border-brand-border flex items-center justify-center bg-brand-card hover:border-brand-accent cursor-pointer transition-colors">
+            <div onClick={() => alert('Opening User Settings...')} className="w-10 h-10 rounded-full border border-brand-border flex items-center justify-center bg-brand-card hover:border-brand-accent cursor-pointer transition-colors">
               <User className="w-5 h-5 text-brand-accent" />
             </div>
           </div>

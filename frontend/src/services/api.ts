@@ -25,7 +25,9 @@ export const requestService = {
   getAll: () => api.get('/requests'),
   getById: (id: string) => api.get(`/requests/${id}`),
   create: (data: any) => api.post('/requests', data),
+  update: (id: string, data: any) => api.put(`/requests/${id}`, data),
   updateStatus: (id: string, status: string) => api.patch(`/requests/${id}/status`, { status }),
+  delete: (id: string) => api.delete(`/requests/${id}`),
 };
 
 export const vendorService = {

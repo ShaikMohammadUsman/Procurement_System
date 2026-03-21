@@ -14,9 +14,12 @@ import {
   EyeOff
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { authService } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [email, setEmail] = useState('admin@sovereign.com');
   const [password, setPassword] = useState('password123');
   const [showPassword, setShowPassword] = useState(false);
@@ -28,12 +31,15 @@ const Login: React.FC = () => {
     setLoading(true);
     setError('');
     
-    // For MVP, we'll just simulate a successful login
-    // In a real app, you'd call an API here
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const response = await authService.login({ email, password });
+      login(response.data.token, response.data.user);
       navigate('/');
-    }, 1000);
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Login failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -74,7 +80,7 @@ const Login: React.FC = () => {
                     placeholder="EMAIL ADDRESS" 
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-white/3 border border-brand-border rounded-2xl pl-16 pr-6 py-5 text-sm font-light text-white placeholder-brand-text-secondary/20 focus:outline-none focus:border-brand-accent transition-all uppercase tracking-widest"
+                    className="w-full bg-white/3 border border-brand-border rounded-2xl pl-16 pr-6 py-5 text-sm font-light text-white placeholder-brand-text-secondary/20 focus:outline-none focus:border-brand-accent transition-all"
                     required
                   />
                 </div>
@@ -96,7 +102,7 @@ const Login: React.FC = () => {
                     placeholder="PASSPHRASE" 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-white/3 border border-brand-border rounded-2xl pl-16 pr-16 py-5 text-sm font-light text-white placeholder-brand-text-secondary/20 focus:outline-none focus:border-brand-accent transition-all uppercase tracking-widest"
+                    className="w-full bg-white/3 border border-brand-border rounded-2xl pl-16 pr-16 py-5 text-sm font-light text-white placeholder-brand-text-secondary/20 focus:outline-none focus:border-brand-accent transition-all"
                     required
                   />
                   <button 

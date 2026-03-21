@@ -13,15 +13,32 @@ export const generatePO = async (req: Request, res: Response) => {
       return res.status(400).json({ message: 'Request must be approved to generate PO.' });
     }
 
-    // Auto-increment po-number mock (e.g., PO-00001)
-    const count = await prisma.purchaseOrder.count();
-    const poNumber = `PO-${(count + 1).toString().padStart(5, '0')}`;
+    let finalVendorId = request.vendorId as string;
+    if (!finalVendorId) {
+      let fallbackVendor = await prisma.vendor.findFirst({ where: { name: 'General Vendor' } });
+      if (!fallbackVendor) {
+        fallbackVendor = await prisma.vendor.create({
+          data: { name: 'General Vendor', contact: 'N/A', email: 'general@vendor.local', category: 'General', paymentTerms: 'Net 30' }
+        });
+      }
+      finalVendorId = fallbackVendor.id;
+      
+      // Update the request so it retains the fallback vendor
+      await prisma.request.update({
+        where: { id: requestId },
+        data: { vendorId: finalVendorId }
+      });
+    }
+
+    // Auto-generate unique po-number (e.g., PO-XXXXXX)
+    const randomHex = Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0').toUpperCase();
+    const poNumber = `PO-${randomHex}`;
 
     const po = await prisma.purchaseOrder.create({
       data: {
         requestId,
         poNumber,
-        vendorId: request.vendorId as string,
+        vendorId: finalVendorId,
         amount: request.amount,
       },
     });

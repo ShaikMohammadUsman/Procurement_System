@@ -20,6 +20,7 @@
     "helmet": "^7.0.0",
     "jsonwebtoken": "^9.0.0",
     "pg": "^8.11.0",
+    "procurement-system": "file:..",
     "winston": "^3.11.0",
     "zod": "^3.22.0"
   },

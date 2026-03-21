@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import dotenv from 'dotenv';
 import { PrismaClient } from '@prisma/client';
 import { login, register } from './controllers/authController';
-import { createRequest, getRequests, getRequestDetails, updateRequestStatus } from './controllers/requestController';
+import { createRequest, getRequests, getRequestDetails, updateRequestStatus, updateRequest, deleteRequest } from './controllers/requestController';
 import { generatePO, getPOs, getPODetails } from './controllers/poController';
 import { getAIInsights, handleAIChat } from './controllers/aiController';
 import { authenticateToken, authorizeRole } from './middleware/auth';
@@ -38,6 +38,8 @@ app.post('/api/requests', authenticateToken, createRequest);
 app.get('/api/requests', authenticateToken, getRequests);
 app.get('/api/requests/:id', authenticateToken, getRequestDetails);
 app.patch('/api/requests/:id/status', authenticateToken, authorizeRole(['ADMIN', 'MANAGER', 'FINANCE']), updateRequestStatus);
+app.put('/api/requests/:id', authenticateToken, updateRequest);
+app.delete('/api/requests/:id', authenticateToken, deleteRequest);
 
 // PO Routes
 app.post('/api/purchase-orders/generate', authenticateToken, authorizeRole(['FINANCE', 'ADMIN']), generatePO);

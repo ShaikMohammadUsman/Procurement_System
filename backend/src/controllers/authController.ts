@@ -6,7 +6,8 @@ import { prisma } from '../index';
 export const login = async (req: Request, res: Response) => {
   const { email, password } = req.body;
   try {
-    const user = await prisma.user.findUnique({ where: { email } });
+    const lowerEmail = email.toLowerCase();
+    const user = await prisma.user.findUnique({ where: { email: lowerEmail } });
     if (!user) return res.status(401).json({ message: 'Invalid credentials' });
 
     const isValid = await bcrypt.compare(password, user.password);

@@ -7,11 +7,16 @@ import {
   FileText,
   X,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Save
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { requestService } from '@/services/api';
+import { useNavigate, useParams } from 'react-router-dom';
 
 const CreateRequest: React.FC = () => {
+  const navigate = useNavigate();
+  const { id } = useParams();
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -40,6 +45,29 @@ const CreateRequest: React.FC = () => {
     { code: 'SGD', symbol: 'S$', name: 'Singapore Dollar' },
   ];
 
+  useEffect(() => {
+    if (id) {
+      const fetchRequest = async () => {
+        try {
+          const res = await requestService.getById(id);
+          const req = res.data;
+          setFormData({
+            title: req.title || '',
+            description: req.description || '',
+            amount: req.amount ? req.amount.toString() : '',
+            currency: 'USD',
+            department: req.department || 'Operations',
+            urgency: req.urgency || 'MEDIUM',
+            vendor: req.vendor?.name || '',
+          });
+        } catch (error) {
+          console.error("Failed to fetch request", error);
+        }
+      };
+      fetchRequest();
+    }
+  }, [id]);
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setAttachedFile(e.target.files[0]);
@@ -53,7 +81,6 @@ const CreateRequest: React.FC = () => {
 
   const selectedCurrency = currencies.find(c => c.code === formData.currency) || currencies[0];
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (currencyRef.current && !currencyRef.current.contains(event.target as Node)) {
@@ -64,13 +91,42 @@ const CreateRequest: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const handleSubmit = async (e: React.FormEvent, status: string = 'SUBMITTED') => {
+    e.preventDefault();
+    if (!formData.title || !formData.amount) {
+      alert('Please fill out all required fields.');
+      return;
+    }
+    try {
+      const payload = {
+        title: formData.title,
+        description: formData.description,
+        amount: parseFloat(formData.amount),
+        department: formData.department,
+        urgency: formData.urgency,
+        status: status,
+        vendor: formData.vendor
+      };
+      
+      if (id) {
+        await requestService.update(id, payload);
+      } else {
+        await requestService.create(payload);
+      }
+      navigate('/requests');
+    } catch (error) {
+      console.error('Failed to save requisition', error);
+      alert('Error saving requisition. Please check connection.');
+    }
+  };
+
   return (
     <div className="max-w-4xl mx-auto space-y-12 pb-20 font-sans">
       <div className="space-y-4">
         <div className="flex items-center gap-4 text-[10px] font-bold tracking-widest text-brand-text-secondary uppercase">
           <span>Requisitions</span>
           <ChevronRight className="w-3 h-3" />
-          <span className="text-brand-accent">New Request</span>
+          <span className="text-brand-accent">{id ? 'Edit Request' : 'New Request'}</span>
         </div>
         <h1 className="text-5xl font-light text-white tracking-tight">Initiate Requisition</h1>
         <p className="text-brand-text-secondary text-sm font-medium uppercase tracking-widest">
@@ -81,7 +137,7 @@ const CreateRequest: React.FC = () => {
       <div className="glass rounded-2xl p-12 border border-brand-border bg-brand-card/30 relative overflow-hidden group">
         <div className="absolute top-0 right-0 w-64 h-64 bg-brand-accent/5 blur-[100px] group-hover:bg-brand-accent/10 transition-all duration-500" />
         
-        <form className="space-y-10 relative" onSubmit={(e) => e.preventDefault()}>
+        <form className="space-y-10 relative" onSubmit={(e) => handleSubmit(e, 'SUBMITTED')}>
           <div className="space-y-2">
             <label className="text-[10px] font-bold text-brand-text-secondary uppercase tracking-[0.2em] ml-1">
               Item / Service Specification
@@ -287,6 +343,7 @@ const CreateRequest: React.FC = () => {
           <div className="pt-8 flex items-center gap-6">
             <button 
               type="button"
+              onClick={(e) => handleSubmit(e, 'DRAFT')}
               className="flex-1 py-5 rounded-2xl text-[11px] font-black text-brand-text-secondary border border-brand-border uppercase tracking-[0.3em] hover:bg-white/5 transition-all"
             >
               Draft Archive

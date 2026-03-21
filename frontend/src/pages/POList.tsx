@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   CreditCard,
   FileDown, 
@@ -10,14 +11,26 @@ import {
   Plus
 } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
+import { poService } from '@/services/api';
 
 const POList: React.FC = () => {
-  const purchaseOrders = [
-    { id: 'PO-00001', request: 'MacBook Pro M3 Max', vendor: 'Apple', amount: 42850, date: 'Oct 01, 2024', status: 'ISSUED' },
-    { id: 'PO-00002', request: 'Oracle Cloud', vendor: 'Oracle', amount: 15600, date: 'Sep 28, 2024', status: 'DELIVERED' },
-    { id: 'PO-00003', request: 'AWS Hosting', vendor: 'AWS', amount: 5400, date: 'Sep 25, 2024', status: 'PENDING' },
-    { id: 'PO-00004', request: 'Ergonomic Chairs', vendor: 'Herman Miller', amount: 3200, date: 'Sep 22, 2024', status: 'CANCELLED' },
-  ];
+  const navigate = useNavigate();
+  const [purchaseOrders, setPurchaseOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPOs = async () => {
+      try {
+        const response = await poService.getAll();
+        setPurchaseOrders(response.data);
+      } catch (error) {
+        console.error('Failed to fetch POs', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPOs();
+  }, []);
 
   return (
     <div className="space-y-12 pb-20 font-sans">
@@ -34,7 +47,7 @@ const POList: React.FC = () => {
           </p>
         </div>
 
-        <button className="bg-brand-accent text-black px-8 py-4 rounded-xl text-[11px] font-black uppercase tracking-[0.3em] hover:bg-brand-accent/90 transition-all shadow-[0_0_25px_rgba(251,176,59,0.2)] flex items-center gap-4 group">
+        <button onClick={() => navigate('/requests')} className="bg-brand-accent text-black px-8 py-4 rounded-xl text-[11px] font-black uppercase tracking-[0.3em] hover:bg-brand-accent/90 transition-all shadow-[0_0_25px_rgba(251,176,59,0.2)] flex items-center gap-4 group">
           Generate New PO
           <Plus className="w-4 h-4" />
         </button>
@@ -77,21 +90,21 @@ const POList: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-brand-border/20">
               {purchaseOrders.map((po) => (
-                <tr key={po.id} className="hover:bg-white/3 transition-all group cursor-pointer">
+                <tr key={po.id} onClick={() => navigate(`/purchase-orders/${po.id}`)} className="hover:bg-white/3 transition-all group cursor-pointer">
                   <td className="px-10 py-8">
-                    <p className="text-[10px] text-brand-accent font-black tracking-widest uppercase">{po.id}</p>
+                    <p className="text-[10px] text-brand-accent font-black tracking-widest uppercase">{po.poNumber}</p>
                   </td>
                   <td className="px-10 py-8">
-                     <span className="text-sm font-medium text-white tracking-wide">{po.request}</span>
+                     <span className="text-sm font-medium text-white tracking-wide">{po.request?.title || 'Req'}</span>
                   </td>
                   <td className="px-10 py-8">
-                    <span className="text-xs text-brand-text-secondary font-medium">{po.vendor}</span>
+                    <span className="text-xs text-brand-text-secondary font-medium">{po.vendor?.name || 'Unknown'}</span>
                   </td>
                   <td className="px-10 py-8">
                     <span className="text-base font-medium text-white tracking-tight">{formatCurrency(po.amount)}</span>
                   </td>
                   <td className="px-10 py-8 text-[11px] text-brand-text-secondary/70">
-                    {po.date}
+                    {new Date(po.date || po.createdAt).toLocaleDateString()}
                   </td>
                   <td className="px-10 py-8">
                     <span className={cn(
@@ -102,7 +115,7 @@ const POList: React.FC = () => {
                       "border-brand-accent/40 bg-brand-accent/10 text-brand-accent"
                     )}>
                       {po.status === 'ISSUED' && <CheckCircle2 className="w-3 h-3 text-emerald-400 animate-pulse" />}
-                      {po.status}
+                      {po.status || 'ISSUED'}
                     </span>
                   </td>
                   <td className="px-10 py-8 text-right">
@@ -112,6 +125,13 @@ const POList: React.FC = () => {
                   </td>
                 </tr>
               ))}
+              {purchaseOrders.length === 0 && !loading && (
+                <tr>
+                   <td colSpan={7} className="text-center py-20 text-brand-text-secondary text-[10px] font-bold tracking-widest uppercase">
+                     No Purchase Orders Found
+                   </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
