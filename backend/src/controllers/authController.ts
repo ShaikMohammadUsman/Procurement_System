@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { prisma } from '../index';
+import { prisma } from '../prisma';
 
 export const login = async (req: Request, res: Response) => {
   const { email, password } = req.body;
@@ -21,6 +21,7 @@ export const login = async (req: Request, res: Response) => {
 
     res.json({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role, department: user.department } });
   } catch (error) {
+    console.error('[Login Error]:', error);
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -34,6 +35,7 @@ export const register = async (req: Request, res: Response) => {
     });
     res.status(201).json({ message: 'User created' });
   } catch (error) {
+    console.error('[Register Error]:', error);
     res.status(500).json({ message: 'Server error' });
   }
 };

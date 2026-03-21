@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { prisma } from '../index';
+import { prisma } from '../prisma';
 
 export const createRequest = async (req: any, res: Response) => {
   const { title, description, amount, department, urgency, vendor, status } = req.body;
